@@ -1,14 +1,25 @@
 def call(Map args = [:]) {
 
-    def dockerHubUserName = args.dockerHubUserName ?: error("docker hub user name is required!")
-    def dockerHubPassword = args.dockerHubPassword ?: error("docker hub password is required!")
-    def imageName = args.imageName ?: error("image is required!")
-    def tagName = args.tagName ?: "latest"
+    def imageName = args.imageName ?: error("Image name is required")
+    def imageTag = args.imageTag ?: "latest"
+    def credentials = args.credentials ?: "docker-hub-credentials"
 
-    echo "Pushing ${imageName}:${tagName} to ${dockerHubUserName}'s Docker Hub account..."
+    echo "Pushing Docker image: ${imageName}:${imageTag}"
 
-    sh "docker login -u ${dockerHubUserName} -p ${dockerHubPassword}"
-    sh "docker tag ${imageName}:${tagName} docker.io/${dockerHubUserName}/${imageName}:${tagName}"
-    sh "docker push docker.io/${dockerHubUserName}/${imageName}:${tagName}"
+    withCredentials([
+        usernamePassword(
+            credentialsId: credentials,
+            usernameVariable: "DOCKER_USERNAME",
+            passwordVariable: "DOCKER_PASSWORD"
+        )
+    ]) {
 
+        sh """
+            echo "\$DOCKER_PASSWORD" | docker login -u "\$DOCKER_USERNAME" --password-stdin
+
+            docker tag ${imageName}:${imageTag} docker.io/\$DOCKER_USERNAME/${imageName}:${imageTag}
+
+            docker push docker.io/\$DOCKER_USERNAME/${imageName}:${imageTag}
+        """
+    }
 }
